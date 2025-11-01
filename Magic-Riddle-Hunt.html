@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>The Magic Riddle Hunt</title>
+<meta name="description" content="A single-file magical riddle hunt with particle effects and ambient music." />
+<style>
+  :root{--bg1:#0b1020;--bg2:#1a1740;--accent:#9be7d1;--muted:#9fb0b6}
+  html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,Helvetica,Arial;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:#eafaf6}
+  .wrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;position:relative;overflow:hidden}
+  canvas#particles{position:absolute;inset:0;z-index:0}
+  .card{position:relative;z-index:2;max-width:820px;width:100%;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);border-radius:16px;padding:26px;box-shadow:0 10px 40px rgba(2,6,23,0.6);backdrop-filter:blur(6px)}
+  .title{font-size:2rem;margin:0 0 6px 0;text-align:center;letter-spacing:1px;text-shadow:0 6px 18px rgba(155,231,209,0.06)}
+  .subtitle{text-align:center;color:var(--muted);margin-bottom:18px}
+  .logo{display:block;margin:10px auto 18px auto;width:96px;height:96px;border-radius:18px;background:linear-gradient(135deg,#7de3c6,#9be7d1);display:flex;align-items:center;justify-content:center;color:#042a24;font-weight:800;font-size:20px;box-shadow:0 8px 30px rgba(125,227,198,0.08);animation:pulse 3s ease-in-out infinite}
+  @keyframes pulse{0%{transform:scale(1);filter:drop-shadow(0 0 0 rgba(155,231,209,0))}50%{transform:scale(1.04);filter:drop-shadow(0 12px 30px rgba(155,231,209,0.12))}100%{transform:scale(1);}}
+  .intro{text-align:center;padding:22px}
+  .begin-btn{margin-top:12px;padding:12px 20px;border-radius:12px;border:none;background:linear-gradient(90deg,#6ee7c6,#5bd1b3);color:#042a24;font-weight:800;cursor:pointer;box-shadow:0 8px 30px rgba(11,22,28,0.6);font-size:1rem}
+  .begin-btn:hover{transform:translateY(-3px)} 
+  .riddle{opacity:0;transform:translateY(12px);transition:opacity .6s ease, transform .6s ease;display:none;}
+  .riddle.active{display:block;opacity:1;transform:translateY(0)}
+  .riddle h2{margin:6px 0 6px 0;font-size:1.25rem}
+  .puzzle{line-height:1.6;color:#e6fbf6}
+  .hint{color:var(--muted);font-size:0.95rem;margin-top:8px}
+  .controls{display:flex;gap:10px;margin-top:14px}
+  input[type=text]{flex:1;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;font-size:1rem}
+  button.submit{padding:10px 14px;border-radius:10px;border:none;background:var(--accent);color:#042a24;font-weight:700;cursor:pointer}
+  .msg{margin-top:12px;padding:10px;border-radius:8px;font-weight:700;text-align:center}
+  .msg.ok{background:linear-gradient(90deg, rgba(125,227,198,0.06), rgba(125,227,198,0.03));color:var(--accent)}
+  .msg.err{background:rgba(255,255,255,0.03);color:#ff9b9b}
+  .footer{text-align:center;color:var(--muted);margin-top:14px;font-size:0.95rem}
+  .final{text-align:center;padding:20px}
+  .restart{margin-top:14px;padding:10px 14px;border-radius:10px;border:none;background:rgba(255,255,255,0.06);color:#dff7f0;cursor:pointer}
+  @media (max-width:640px){.card{padding:18px}.title{font-size:1.4rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <canvas id="particles"></canvas>
+  <div class="card" id="card">
+    <div class="logo">MRH</div>
+    <h1 class="title">🌙 The Magic Riddle Hunt</h1>
+    <div class="subtitle">Calm, mystical, and immersive — solve each riddle to unlock the next.</div>
+
+    <div id="intro" class="intro">
+      <p class="puzzle">Welcome, seeker. Press <strong>Begin the Hunt</strong> to awaken the music and reveal the first riddle.</p>
+      <button id="begin" class="begin-btn">Begin the Hunt</button>
+    </div>
+
+    <div id="riddles" style="display:none">
+
+      <section id="r1" class="riddle active">
+        <h2>🌬️ The Whispering Wind</h2>
+        <p class="puzzle">"I start where air moves unseen.<br>My name hides in the word that turns the leaves green.<br>Count my vowels and add one more — that’s the key to your next door."</p>
+        <p class="hint">Enter the word (letters only).</p>
+        <div class="controls"><input id="a1" type="text" placeholder="Password for page 1" /><button class="submit" onclick="check(1)">Submit</button></div>
+        <div id="m1" class="msg" style="display:none"></div>
+      </section>
+
+      <section id="r2" class="riddle">
+        <h2>🌊 The Drowned Digits</h2>
+        <p class="puzzle">"Beneath the waves three digits sleep.<br>The first is double of 4, the second half of 6, the last — square of 2.<br>Combine them and go deeper still."</p>
+        <p class="hint">Enter the digits (e.g., 123).</p>
+        <div class="controls"><input id="a2" type="text" placeholder="Password for page 2" /><button class="submit" onclick="check(2)">Submit</button></div>
+        <div id="m2" class="msg" style="display:none"></div>
+      </section>
+
+      <section id="r3" class="riddle">
+        <h2>⚡ The Spark Code</h2>
+        <p class="puzzle">"I am made of fire, yet I do not burn.<br>Repeat my first letter twice to start the turn."</p>
+        <p class="hint">Enter the word (letters). It starts with a doubled letter.</p>
+        <div class="controls"><input id="a3" type="text" placeholder="Password for page 3" /><button class="submit" onclick="check(3)">Submit</button></div>
+        <div id="m3" class="msg" style="display:none"></div>
+      </section>
+
+      <section id="r4" class="riddle">
+        <h2>🕯️ The Keeper of the Game</h2>
+        <p class="puzzle">"From wind, tide, spark — I came.<br>Take the first letter of each to form my name."</p>
+        <p class="hint">Enter the three-letter code.</p>
+        <div class="controls"><input id="a4" type="text" placeholder="Password for page 4" /><button class="submit" onclick="check(4)">Submit</button></div>
+        <div id="m4" class="msg" style="display:none"></div>
+      </section>
+
+      <section id="r5" class="riddle">
+        <h2>🌀 The Final Vault</h2>
+        <p class="puzzle">"Now combine all your answers before.<br>From whispering wind to keeper of lore.<br>Type them in one line, no space, no more."</p>
+        <p class="hint">Concatenate answers: Page1 + Page2 + Page3 + Page4 (lowercase).</p>
+        <div class="controls"><input id="a5" type="text" placeholder="Final vault password" /><button class="submit" onclick="check(5)">Open Vault</button></div>
+        <div id="m5" class="msg" style="display:none"></div>
+      </section>
+
+      <section id="final" class="riddle">
+        <div class="final">
+          <h2>🎉 Vault Opened — You Solved It!</h2>
+          <p class="puzzle">The magic thanks you. Share this hunt and let others seek the secrets.</p>
+          <div style="margin-top:12px"><button id="restart" class="restart">Restart the Hunt (fade back to intro)</button></div>
+        </div>
+      </section>
+
+    </div>
+
+    <div class="footer">Made to run on GitHub Pages — open <code>Magic-Riddle-Hunt.html</code> in your browser or host as <code>index.html</code>.</div>
+  </div>
+</div>
+
+<!-- Audio element (will be played after Begin) -->
+<audio id="bgm" crossorigin="anonymous" loop src="{AUDIO_SRC}"></audio>
+
+<script>
+// Answers (customize if you want)
+const answers = {
+  1: 'breeze',
+  2: '8124',
+  3: 'sspark',
+  4: 'wts',
+};
+answers[5] = (answers[1] + answers[2] + answers[3] + answers[4]).toLowerCase();
+
+// Basic helpers
+const show = (id)=>document.getElementById(id).classList.add('active');
+const hide = (id)=>document.getElementById(id).classList.remove('active');
+
+// Fade utilities
+function fadeIn(el){ el.style.display='block'; requestAnimationFrame(()=>{ el.style.opacity=0; el.style.transform='translateY(12px)'; setTimeout(()=>{ el.style.transition='opacity 600ms ease, transform 600ms ease'; el.style.opacity=1; el.style.transform='translateY(0)'; },20); }); }
+function fadeOut(el, cb){ el.style.transition='opacity 600ms ease, transform 600ms ease'; el.style.opacity=0; el.style.transform='translateY(12px)'; setTimeout(()=>{ el.style.display='none'; if(cb) cb(); },620); }
+
+// Page behavior
+const intro = document.getElementById('intro');
+const riddlesWrap = document.getElementById('riddles');
+const bgm = document.getElementById('bgm');
+const beginBtn = document.getElementById('begin');
+
+beginBtn.addEventListener('click', ()=>{
+  // start music (user gesture)
+  bgm.play().catch(()=>{});
+  // fade intro out and show riddles
+  fadeOut(intro, ()=>{ riddlesWrap.style.display='block'; const first = document.querySelector('#r1'); first.classList.add('active'); first.style.opacity=0; first.style.transform='translateY(12px)'; setTimeout(()=>{ first.style.transition='opacity 600ms ease, transform 600ms ease'; first.style.opacity=1; first.style.transform='translateY(0)'; },20); });
+});
+
+// Check answers
+function check(n){
+  const input = document.getElementById('a'+n);
+  const val = (input.value||'').trim().toLowerCase();
+  const msg = document.getElementById('m'+n);
+  msg.style.display='none';
+  if(n===2 && !/^\d+$/.test(val)){
+    msg.textContent='Wrong password — digits only.'; msg.className='msg err'; msg.style.display='block'; return;
+  }
+  if(val === answers[n]){
+    msg.textContent='Correct! Revealing the next riddle...'; msg.className='msg ok'; msg.style.display='block';
+    // reveal next
+    const current = document.getElementById('r'+n);
+    setTimeout(()=>{
+      current.classList.remove('active');
+      if(n<5){
+        const next = document.getElementById('r'+(n+1));
+        next.classList.add('active');
+      } else {
+        document.getElementById('final').classList.add('active');
+      }
+      // hide message after a moment
+      setTimeout(()=>{ msg.style.display='none'; },1800);
+    },600);
+  } else {
+    msg.textContent='❌ Wrong password! Try again.'; msg.className='msg err'; msg.style.display='block';
+  }
+}
+
+// Restart behavior: fade from final back to intro while keeping music playing
+document.getElementById('restart').addEventListener('click', ()=>{
+  const finalSec = document.getElementById('final');
+  // fade out riddles area then show intro
+  const allRiddles = document.querySelectorAll('.riddle');
+  allRiddles.forEach(r=>r.classList.remove('active'));
+  riddlesWrap.style.display='none';
+  // reset inputs
+  ['a1','a2','a3','a4','a5'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  intro.style.display='block';
+});
+
+// Simple particle system for background
+const canvas = document.getElementById('particles');
+const ctx = canvas.getContext('2d');
+let W = canvas.width = innerWidth; let H = canvas.height = innerHeight;
+window.addEventListener('resize', ()=>{ W=canvas.width=innerWidth; H=canvas.height=innerHeight; });
+const particles = [];
+function rand(min,max){ return Math.random()*(max-min)+min; }
+for(let i=0;i<80;i++) particles.push({x:rand(0,W), y:rand(0,H), r:rand(0.6,2.4), vx:rand(-0.2,0.2), vy:rand(-0.3,0.3), alpha:rand(0.2,0.9)});
+function update(){ ctx.clearRect(0,0,W,H); for(const p of particles){ p.x += p.vx; p.y += p.vy; p.alpha += (Math.random()-0.5)*0.02; if(p.alpha<0.15) p.alpha=0.15; if(p.alpha>1) p.alpha=1; if(p.x< -50) p.x = W+50; if(p.x>W+50) p.x = -50; if(p.y<-50) p.y = H+50; if(p.y>H+50) p.y = -50; ctx.beginPath(); const g = ctx.createRadialGradient(p.x,p.y,p.r*0.1,p.x,p.y,p.r*8); g.addColorStop(0,'rgba(155,231,209,'+ (p.alpha) +')'); g.addColorStop(1,'rgba(155,231,209,0)'); ctx.fillStyle=g; ctx.arc(p.x,p.y,p.r*8,0,Math.PI*2); ctx.fill(); } requestAnimationFrame(update); }
+update();
+</script>
+</body>
+</html>
